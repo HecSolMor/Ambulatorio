@@ -56,23 +56,23 @@ function autenticarUsuario(PDO $pdo, int $id, string $password, string $rol): ?a
 
     // El nombre de tabla no se puede pasar como parámetro preparado, pero es
     // seguro porque viene de la lista ROLES. El identificador sí es un parámetro.
-    $sql = "SELECT id, nombre, password
+    $sql = "SELECT id, nombre_apellido, contrasena
             FROM $rol
             WHERE id = :id";
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute(['id' => $id]);
-    $usuario = $stmt->fetch();
+    $usuario = $stmt->fetch(); 
 
     // Tanto si el usuario no existe como si la contraseña no coincide se
     // devuelve lo mismo, para no dar pistas sobre qué dato era incorrecto.
-    if ($usuario === false || !password_verify($password, $usuario['password'])) {
+    if ($usuario === false || !password_verify($password, $usuario['contrasena'])) {
         return null;
     }
 
     return [
         'id'     => (int) $usuario['id'],
-        'nombre' => $usuario['nombre'],
+        'nombre' => $usuario['nombre_apellido'],
         'rol'    => $rol,
     ];
 }

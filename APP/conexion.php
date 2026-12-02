@@ -7,7 +7,7 @@ require_once __DIR__ . '/respuestasJSON.php';
 
 // Datos de conexión. Necessita poner las credenciales.
 const BD_HOST     = 'localhost';
-const BD_NOMBRE   = '';
+const BD_NOMBRE   = 'ambulatorio_clase';
 const BD_USUARIO  = '';
 const BD_PASSWORD = '';
 
@@ -37,6 +37,7 @@ function obtenerConexion(): PDO
                 // Consultas preparadas reales en el servidor MySQL (no emuladas por PHP).
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
+            
         } catch (PDOException $e) {
             // El mensaje técnico se guarda en el log del servidor. Al cliente se le
             // envía uno genérico para no revelar datos como el usuario o el host.
