@@ -3,36 +3,55 @@
 // PUBLIC/API/consulta_POST.php
 // Gestiona las consultas médicas.
 
+// Incluir los archivos necesarios.
 require_once __DIR__ . '/../../APP/sesiones.php';
-require_once __DIR__ . '/../../APP/pacientesCRUD.php';
+require_once __DIR__ . '/../../APP/consultasCRUD.php';
 
+// Comprobar los métodos HTTP permitidos.
 $metodo = comprobarMetodo(['GET', 'POST']);
 
-// Solo pueden acceder los médicos.
+// Comprobar que el usuario tiene una sesión de médico.
 $usuario = requerirSesion('medico');
 
+// Obtener la conexión con la base de datos.
 $pdo = obtenerConexion();
 
-// GET: obtener el detalle de una consulta.
+
+// ==========================================
+// GET: OBTENER EL DETALLE DE UNA CONSULTA
+// ==========================================
+
 if ($metodo === 'GET') {
 
+    // Validar el identificador de la consulta.
     $idConsulta = validarEntero($_GET['id'] ?? null);
 
     if ($idConsulta === null) {
-        responderError('El identificador de la consulta no es válido', 400);
+        responderError(
+            'El identificador de la consulta no es válido',
+            400
+        );
     }
 
-    $stmt = $pdo->prepare(
-        'SELECT c.id, c.fecha, c.sintomatologia,
-                c.diagnostico, c.estado,
+    // Obtener la consulta del médico conectado.
+    $sql = "SELECT
+                c.id,
+                c.fecha,
+                c.sintomatologia,
+                c.diagnostico,
+                c.estado,
                 p.nombre_apellido AS paciente,
-                m.nombre_apellido AS medico
-         FROM consulta c
-         INNER JOIN paciente p ON p.id = c.id_paciente
-         INNER JOIN medico m ON m.id = c.id_medico
-         WHERE c.id = :id
-         AND c.id_medico = :medico'
-    );
+                m.nombre_apellido AS medico,
+                m.especialidad
+            FROM consulta c
+            INNER JOIN paciente p
+                ON p.id = c.id_paciente
+            INNER JOIN medico m
+                ON m.id = c.id_medico
+            WHERE c.id = :id
+            AND c.id_medico = :medico";
+
+    $stmt = $pdo->prepare($sql);
 
     $stmt->execute([
         'id' => $idConsulta,
@@ -41,25 +60,38 @@ if ($metodo === 'GET') {
 
     $consulta = $stmt->fetch();
 
+    // Comprobar que la consulta existe.
     if (!$consulta) {
         responderError('Consulta no encontrada', 404);
     }
 
-    responderExito('Consulta obtenida correctamente', $consulta);
+    // Devolver los datos en formato JSON.
+    responderExito(
+        'Consulta obtenida correctamente',
+        $consulta
+    );
 }
 
 
-// POST: registrar el diagnóstico y finalizar la consulta.
+// ==========================================
+// POST: REGISTRAR EL DIAGNÓSTICO
+// ==========================================
 
+// Obtener los datos enviados por el cliente.
 $datos = obtenerDatosPost();
 
-$idConsulta = validarEntero($datos['idConsulta'] ?? null);
+// Validar el identificador.
+$idConsulta = validarEntero(
+    $datos['idConsulta'] ?? null
+);
 
+// Validar el diagnóstico.
 $diagnostico = validarTexto(
     $datos['decision'] ?? null,
     2000
 );
 
+// Comprobar los posibles errores.
 $errores = [];
 
 if ($idConsulta === null) {
@@ -70,19 +102,27 @@ if ($diagnostico === null) {
     $errores['decision'] = 'El diagnóstico es obligatorio';
 }
 
+// Devolver los errores si existen.
 if (!empty($errores)) {
-    responderError('Hay errores en los datos enviados', 400, $errores);
+    responderError(
+        'Hay errores en los datos enviados',
+        400,
+        $errores
+    );
 }
 
-// Comprobar que la consulta pertenece al médico.
 
-$stmt = $pdo->prepare(
-    'SELECT id
-     FROM consulta
-     WHERE id = :id
-     AND id_medico = :medico
-     AND estado = "pendiente"'
-);
+// ==========================================
+// COMPROBAR LA CONSULTA
+// ==========================================
+
+$sql = "SELECT id
+        FROM consulta
+        WHERE id = :id
+        AND id_medico = :medico
+        AND estado = 'pendiente'";
+
+$stmt = $pdo->prepare($sql);
 
 $stmt->execute([
     'id' => $idConsulta,
@@ -90,26 +130,44 @@ $stmt->execute([
 ]);
 
 if (!$stmt->fetch()) {
-    responderError('Consulta no encontrada o ya realizada', 404);
+    responderError(
+        'Consulta no encontrada o ya realizada',
+        404
+    );
 }
 
-// Guardar el diagnóstico y cambiar el estado.
 
-$stmt = $pdo->prepare(
-    "UPDATE consulta
-     SET diagnostico = :diagnostico,
-         estado = 'realizada'
-     WHERE id = :id
-     AND id_medico = :medico"
+// ==========================================
+// ACTUALIZAR LA CONSULTA
+// ==========================================
+
+// Utilizar la función del archivo consultasCRUD.php.
+$actualizada = actualizarConsulta(
+    $pdo,
+    $idConsulta,
+    $usuario['id'],
+    $diagnostico,
+    'realizada'
 );
 
-$stmt->execute([
-    'diagnostico' => $diagnostico,
-    'id' => $idConsulta,
-    'medico' => $usuario['id']
-]);
+// Comprobar que se ha actualizado correctamente.
+if (!$actualizada) {
+    responderError(
+        'No se ha podido actualizar la consulta',
+        409
+    );
+}
+
+
+// ==========================================
+// RESPUESTA FINAL
+// ==========================================
 
 responderExito(
     'Consulta registrada correctamente',
-    ['idConsulta' => $idConsulta]
+    [
+        'idConsulta' => $idConsulta,
+        'estado' => 'realizada'
+    ]
 );
+

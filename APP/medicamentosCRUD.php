@@ -12,7 +12,7 @@ function obtenerMedicamentos(PDO $pdo): array
 {
     $sql = "SELECT nombre
             FROM medicamento
-            ORDER BY nombre";
+            ORDER BY nombre ASC";
 
     $stmt = $pdo->query($sql);
 
@@ -25,6 +25,7 @@ function obtenerMedicamentos(PDO $pdo): array
 function obtenerRecetasConsulta(PDO $pdo, int $idConsulta): array
 {
     $sql = "SELECT
+                id_consulta,
                 nombre_medicamento,
                 cantidad,
                 frecuencia,
@@ -34,7 +35,7 @@ function obtenerRecetasConsulta(PDO $pdo, int $idConsulta): array
                 fecha_fin
             FROM receta
             WHERE id_consulta = :idConsulta
-            ORDER BY nombre_medicamento";
+            ORDER BY nombre_medicamento ASC";
 
     $stmt = $pdo->prepare($sql);
 
@@ -46,13 +47,14 @@ function obtenerRecetasConsulta(PDO $pdo, int $idConsulta): array
 }
 
 /**
- * Comprobar si existe un medicamento.
+ * Comprobar si existe un medicamento en el catálogo.
  */
 function existeMedicamento(PDO $pdo, string $nombre): bool
 {
-    $sql = "SELECT COUNT(*)
+    $sql = "SELECT 1
             FROM medicamento
-            WHERE nombre = :nombre";
+            WHERE nombre = :nombre
+            LIMIT 1";
 
     $stmt = $pdo->prepare($sql);
 
@@ -60,11 +62,11 @@ function existeMedicamento(PDO $pdo, string $nombre): bool
         'nombre' => $nombre
     ]);
 
-    return (int) $stmt->fetchColumn() > 0;
+    return $stmt->fetchColumn() !== false;
 }
 
 /**
- * Registrar una receta médica.
+ * Registrar o actualizar una receta médica.
  */
 function registrarReceta(
     PDO $pdo,
@@ -142,3 +144,4 @@ function eliminarReceta(
 
     return $stmt->rowCount() > 0;
 }
+

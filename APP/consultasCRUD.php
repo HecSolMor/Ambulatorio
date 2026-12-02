@@ -33,7 +33,7 @@ function obtenerConsultas(PDO $pdo, int $idPaciente): array
 }
 
 /**
- * Obtener los detalles de una consulta concreta.
+ * Obtener los detalles de una consulta concreta de un paciente.
  */
 function obtenerDetalleConsulta(
     PDO $pdo,
@@ -66,6 +66,7 @@ function obtenerDetalleConsulta(
 
 /**
  * Registrar una nueva consulta médica.
+ * Comprueba que el médico está autorizado para atender al paciente.
  */
 function registrarConsulta(
     PDO $pdo,
@@ -75,10 +76,49 @@ function registrarConsulta(
     string $sintomatologia
 ): int {
 
-    $sql = "INSERT INTO consulta
-                (id_medico, id_paciente, fecha, sintomatologia, estado)
-            VALUES
-                (:idMedico, :idPaciente, :fecha, :sintomatologia, 'pendiente')";
+    // Comprobar que el médico está relacionado con el paciente.
+    $sql = "SELECT 1
+            FROM paciente_medico
+            WHERE id_paciente = :idPaciente
+            AND id_medico = :idMedico";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        'idPaciente' => $idPaciente,
+        'idMedico' => $idMedico
+    ]);
+
+    if (!$stmt->fetchColumn()) {
+        throw new InvalidArgumentException(
+            'El médico no está autorizado para atender a este paciente'
+        );
+    }
+
+    // Comprobar que la fecha tiene el formato correcto.
+    $fechaValida = DateTime::createFromFormat('!Y-m-d', $fecha);
+
+    if (!$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+        throw new InvalidArgumentException(
+            'La fecha de la consulta no es válida'
+        );
+    }
+
+    // Registrar la nueva consulta.
+    $sql = "INSERT INTO consulta (
+                id_medico,
+                id_paciente,
+                fecha,
+                sintomatologia,
+                estado
+            )
+            VALUES (
+                :idMedico,
+                :idPaciente,
+                :fecha,
+                :sintomatologia,
+                'pendiente'
+            )";
 
     $stmt = $pdo->prepare($sql);
 
@@ -86,7 +126,7 @@ function registrarConsulta(
         'idMedico' => $idMedico,
         'idPaciente' => $idPaciente,
         'fecha' => $fecha,
-        'sintomatologia' => $sintomatologia
+        'sintomatologia' => trim($sintomatologia)
     ]);
 
     return (int) $pdo->lastInsertId();
@@ -103,10 +143,12 @@ function actualizarConsulta(
     string $estado
 ): bool {
 
+    // Comprobar que el estado es válido.
     if (!in_array($estado, ['pendiente', 'realizada'], true)) {
         return false;
     }
 
+    // Actualizar únicamente consultas del médico correspondiente.
     $sql = "UPDATE consulta
             SET diagnostico = :diagnostico,
                 estado = :estado
@@ -116,7 +158,7 @@ function actualizarConsulta(
     $stmt = $pdo->prepare($sql);
 
     $stmt->execute([
-        'diagnostico' => $diagnostico,
+        'diagnostico' => trim($diagnostico),
         'estado' => $estado,
         'idConsulta' => $idConsulta,
         'idMedico' => $idMedico
@@ -124,3 +166,5 @@ function actualizarConsulta(
 
     return $stmt->rowCount() > 0;
 }
+
+
