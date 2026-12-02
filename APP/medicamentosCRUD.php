@@ -1,4 +1,5 @@
 
+
 <?php
 // APP/medicamentosCRUD.php
 // Funciones para gestionar los medicamentos y las recetas médicas.
@@ -145,3 +146,40 @@ function eliminarReceta(
     return $stmt->rowCount() > 0;
 }
 
+/**
+ * Obtener la medicación activa de un paciente.
+ *
+ * Se consideran activas las recetas cuya fecha de inicio
+ * y fecha de finalización incluyen el día actual.
+ */
+function obtenerMedicacionActivaPaciente(
+    PDO $pdo,
+    int $idPaciente
+): array {
+
+    $sql = "SELECT
+                r.id_consulta,
+                r.nombre_medicamento,
+                r.cantidad,
+                r.frecuencia,
+                r.dias,
+                r.cronica,
+                r.fecha_inicio,
+                r.fecha_fin
+            FROM receta r
+            INNER JOIN consulta c
+                ON c.id = r.id_consulta
+            WHERE c.id_paciente = :idPaciente
+            AND c.estado = 'realizada'
+            AND r.fecha_inicio <= CURDATE()
+            AND r.fecha_fin >= CURDATE()
+            ORDER BY r.fecha_fin ASC";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        'idPaciente' => $idPaciente
+    ]);
+
+    return $stmt->fetchAll();
+}

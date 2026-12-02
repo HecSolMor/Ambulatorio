@@ -19,7 +19,8 @@ function obtenerConsultas(PDO $pdo, int $idPaciente): array
                 m.nombre_apellido AS medico,
                 m.especialidad
             FROM consulta c
-            INNER JOIN medico m ON c.id_medico = m.id
+            INNER JOIN medico m
+                ON c.id_medico = m.id
             WHERE c.id_paciente = :idPaciente
             ORDER BY c.fecha DESC";
 
@@ -50,7 +51,8 @@ function obtenerDetalleConsulta(
                 m.nombre_apellido AS medico,
                 m.especialidad
             FROM consulta c
-            INNER JOIN medico m ON c.id_medico = m.id
+            INNER JOIN medico m
+                ON c.id_medico = m.id
             WHERE c.id = :idConsulta
             AND c.id_paciente = :idPaciente";
 
@@ -65,8 +67,33 @@ function obtenerDetalleConsulta(
 }
 
 /**
+ * Comprobar si un médico está autorizado para atender
+ * a un paciente.
+ */
+function medicoAutorizadoPaciente(
+    PDO $pdo,
+    int $idPaciente,
+    int $idMedico
+): bool {
+
+    $sql = "SELECT 1
+            FROM paciente_medico
+            WHERE id_paciente = :idPaciente
+            AND id_medico = :idMedico
+            LIMIT 1";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        'idPaciente' => $idPaciente,
+        'idMedico' => $idMedico
+    ]);
+
+    return $stmt->fetchColumn() !== false;
+}
+
+/**
  * Registrar una nueva consulta médica.
- * Comprueba que el médico está autorizado para atender al paciente.
  */
 function registrarConsulta(
     PDO $pdo,
@@ -76,35 +103,35 @@ function registrarConsulta(
     string $sintomatologia
 ): int {
 
-    // Comprobar que el médico está relacionado con el paciente.
-    $sql = "SELECT 1
-            FROM paciente_medico
-            WHERE id_paciente = :idPaciente
-            AND id_medico = :idMedico";
-
-    $stmt = $pdo->prepare($sql);
-
-    $stmt->execute([
-        'idPaciente' => $idPaciente,
-        'idMedico' => $idMedico
-    ]);
-
-    if (!$stmt->fetchColumn()) {
+    // Comprobar que el médico está autorizado.
+    if (!medicoAutorizadoPaciente($pdo, $idPaciente, $idMedico)) {
         throw new InvalidArgumentException(
             'El médico no está autorizado para atender a este paciente'
         );
     }
 
-    // Comprobar que la fecha tiene el formato correcto.
+    // Validar la fecha.
     $fechaValida = DateTime::createFromFormat('!Y-m-d', $fecha);
 
-    if (!$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+    if (
+        !$fechaValida ||
+        $fechaValida->format('Y-m-d') !== $fecha
+    ) {
         throw new InvalidArgumentException(
             'La fecha de la consulta no es válida'
         );
     }
 
-    // Registrar la nueva consulta.
+    // Validar los síntomas.
+    $sintomatologia = trim($sintomatologia);
+
+    if ($sintomatologia === '') {
+        throw new InvalidArgumentException(
+            'Los síntomas son obligatorios'
+        );
+    }
+
+    // Registrar la consulta.
     $sql = "INSERT INTO consulta (
                 id_medico,
                 id_paciente,
@@ -126,19 +153,21 @@ function registrarConsulta(
         'idMedico' => $idMedico,
         'idPaciente' => $idPaciente,
         'fecha' => $fecha,
-        'sintomatologia' => trim($sintomatologia)
+        'sintomatologia' => $sintomatologia
     ]);
 
     return (int) $pdo->lastInsertId();
 }
 
 /**
- * Actualizar el diagnóstico y el estado de una consulta.
+ * Actualizar los síntomas, el diagnóstico y el estado
+ * de una consulta.
  */
 function actualizarConsulta(
     PDO $pdo,
     int $idConsulta,
     int $idMedico,
+    string $sintomatologia,
     string $diagnostico,
     string $estado
 ): bool {
@@ -148,9 +177,18 @@ function actualizarConsulta(
         return false;
     }
 
+    // Comprobar que los síntomas y el diagnóstico tienen contenido.
+    $sintomatologia = trim($sintomatologia);
+    $diagnostico = trim($diagnostico);
+
+    if ($sintomatologia === '' || $diagnostico === '') {
+        return false;
+    }
+
     // Actualizar únicamente consultas del médico correspondiente.
     $sql = "UPDATE consulta
-            SET diagnostico = :diagnostico,
+            SET sintomatologia = :sintomatologia,
+                diagnostico = :diagnostico,
                 estado = :estado
             WHERE id = :idConsulta
             AND id_medico = :idMedico";
@@ -158,7 +196,8 @@ function actualizarConsulta(
     $stmt = $pdo->prepare($sql);
 
     $stmt->execute([
-        'diagnostico' => trim($diagnostico),
+        'sintomatologia' => $sintomatologia,
+        'diagnostico' => $diagnostico,
         'estado' => $estado,
         'idConsulta' => $idConsulta,
         'idMedico' => $idMedico
@@ -166,5 +205,6 @@ function actualizarConsulta(
 
     return $stmt->rowCount() > 0;
 }
+
 
 
