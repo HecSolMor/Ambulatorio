@@ -13,6 +13,7 @@
             <span class="subtitulo-rol">· Área del Paciente</span>
         </div>
         <p class="lema-cabecera">Tus citas, tu medicación y tus consultas, todo en un sitio (y sin perder el papel)</p>
+        <button type="button" id="btnCerrarSesion" class="btn-secundario">Cerrar sesión</button>
     </header>
 
     <main class="contenedor-principal">
@@ -63,10 +64,10 @@
 
         <section id="pedirCita" class="seccion-bloque seccion-formulario">
         <h1 class="titulo-seccion">Formulario para pedir cita</h1>
-            <form action="/PUBLIC/API/paciente_POST.php" method="post" id="formPedirCita" name="formPedirCita" class="formulario-ambulatorio">
+            <form action="../../API/paciente_POST.php" method="post" id="formPedirCita" name="formPedirCita" class="formulario-ambulatorio">
                 <fieldset id="listaMedicos" class="grupo-campos">
                     <legend class="leyenda-grupo">Lista de medicos disponibles</legend>
-                    <label for="medico" class="etiqueta-campo">Medicos:</label>
+                    <label for="medicosSelect" class="etiqueta-campo">Medicos:</label>
                     <select name="medicosSelect" id="medicosSelect" class="campo-select">
                         <option value="">-Medico de cabecera-</option>
                         <!-- lista vacia por que con JS iremos añadiendo opciones -->
@@ -94,5 +95,6 @@
     </footer>
 
     <script src="../JS/paciente.js"></script>
+    <script src="../JS/_logout.js"></script>
 </body>
 </html>

@@ -1,12 +1,12 @@
 // PUBLIC/CLIENTE/JS/medico.js
 // Página principal del médico (medico.html):
-//   1. Pide a medico_POST.php (GET) los datos del médico con sesión iniciada.
+//   1. Pide a medico_POST.php (POST, accion "panel") los datos del médico con sesión iniciada.
 //   2. Muestra su nombre, su especialidad, el número de consultas de los
 //      próximos 7 días y la tabla con las consultas de hoy.
 //   3. Al elegir una fila, enseña el detalle y el botón para pasar consulta,
 //      que abre konsulta.html?id=<id de la consulta>.
 //
-// Respuesta que espera de medico_POST.php (GET), dentro de "datos":
+// Respuesta que espera de medico_POST.php (POST, accion "panel"), dentro de "datos":
 //   {
 //     "medico":          { "nombre": "...", "especialidad": "..." },
 //     "consultasSemana": 3,
@@ -95,7 +95,11 @@ function pintarConsultasHoy(consultas) {
  */
 async function cargarDatosMedico() {
     try {
-        const respuesta = await fetch(URL_MEDICO);
+        const respuesta = await fetch(URL_MEDICO, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accion: 'panel' }),
+        });
 
         // 401: no hay sesión. 403: la sesión es de un paciente. En los dos
         // casos el usuario tiene que identificarse como médico.

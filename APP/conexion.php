@@ -5,10 +5,10 @@
 // Se necesita responderError() para avisar en JSON si la conexión falla.
 require_once __DIR__ . '/respuestasJSON.php';
 
-// Datos de conexión. Necessita poner las credenciales.
+// Datos de conexión (usuario por defecto de XAMPP: root sin contraseña).
 const BD_HOST     = 'localhost';
 const BD_NOMBRE   = 'ambulatorio_clase';
-const BD_USUARIO  = '';
+const BD_USUARIO  = 'root';
 const BD_PASSWORD = '';
 
 /**
