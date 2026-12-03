@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumen del medico</title>
+    <link rel="stylesheet" href="../CSS/style.css">
+</head>
+<body class="pagina-medico">
+    <header class="cabecera-portal">
+        <div class="marca-portal">
+            <strong>Ambulatorio de Quintanilla del Matojo</strong>
+            <span class="subtitulo-rol">· Área Médica</span>
+        </div>
+        <p class="lema-cabecera">Agenda del día y consultas pendientes — hoy no hay excusas con la letra</p>
+        <button type="button" id="btnCerrarSesion" class="btn-secundario">Cerrar sesión</button>
+    </header>
+
+    <section id="seccionMedico" class="seccion-bloque seccion-resumen">
+
+        <h1 class="titulo-pagina">Resumen de información del médico</h1>
+    
+        <div id="informacionMedico" class="tarjeta-info">
+            <h2 class="titulo-seccion">Información del medico</h2>
+            <p class="fila-dato"><strong>Nombre completo del medico:</strong> <div id="nombreMedico" class="valor-dato"></div></p>
+            <p class="fila-dato"><strong>Especialidad:</strong> <div id="especialidadMedico" class="valor-dato"></div></p>
+        </div>
+
+        <div id="proximasConsultas" class="tarjeta-info">
+            <h2 class="titulo-seccion">Próximas consultas</h2>
+            <p class="fila-dato"><strong>Numero de consultas pendientes en los proximos 7 dias</strong> <div id="numeroConsultas" class="valor-dato"></div></p>
+        </div>
+
+        <div id="consultasHoy" class="tarjeta-info bloque-consultas">
+            <h2 class="titulo-seccion">Consultas pasadas</h2>
+            <table id="tablaConsultasHoy" class="tabla-datos">
+                <thead class="cabecera-tabla">
+                    <tr>
+                        <th scope="col" class="celda-encabezado">ID</th>
+                        <th scope="col" class="celda-encabezado">Paciente</th>
+                        <th scope="col" class="celda-encabezado">sintomatologia</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTabla" class="cuerpo-tabla">
+                    <!-- cuerpo vacio por que con JS iremos añadiendo filas y columnas -->
+                </tbody>
+            </table>
+                
+            <!-- ESCONDIDO -->
+            <div id="pestaniaConsulta" class="detalle-consulta">
+                <p class="fila-dato"><strong>ID de la consulta:</strong> <div id="idConsulta" class="valor-dato"></div></p>
+                <p class="fila-dato"><strong>Nombre del paciente:</strong> <div id="nombrePaciente" class="valor-dato"></div></p>
+                <p class="fila-dato"><strong>Sintomas presentados:</strong> <div id="sintomatologia" class="valor-dato"></div></p>
+                <button type="button" id="btnPasarConsulta" name="btnPasarConsulta" class="btn-principal">PASAR CONSULTA</button>
+            </div>
+        </div>
+    </section>
+
+    <footer class="pie-portal">
+        <p class="texto-pie">Universidad Europea de Madrid 2026 | Ambulatorio</p>
+    </footer>
+
+    <script src="../JS/medico.js"></script>
+    <script src="../JS/_logout.js"></script>
+</body>
+</html>
