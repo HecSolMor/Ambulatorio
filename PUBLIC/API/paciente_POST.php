@@ -185,8 +185,7 @@ switch ($datos['accion'] ?? '') {
 
         /** Devolvemos una respuesta de éxito indicando que la cita
         *  se ha registrado correctamente.
-        * También devolvemos su identificador y el código HTTP 201
-        * (recurso creado).
+        * También devolvemos su identificador y el código HTTP 201.
         * responderExito('Cita registrada correctamente', ['id' => $idCita], 201);
         */
 
