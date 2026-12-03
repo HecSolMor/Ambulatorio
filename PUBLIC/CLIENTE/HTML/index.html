@@ -31,6 +31,16 @@
                 <div id="errorContrasenia" class="mensaje-error"></div>
             </div>
 
+            <div class="campo-grupo">
+                <label for="rol" class="etiqueta-campo">Soy:</label>
+                <select id="rol" name="rol" class="campo-select">
+                    <option value="">-- Seleccione --</option>
+                    <option value="paciente">Paciente</option>
+                    <option value="medico">Médico</option>
+                </select>
+                <div id="errorRol" class="mensaje-error"></div>
+            </div>
+
             <div id="errorLogin" class="mensaje-error mensaje-error-general"></div>
 
             <button type="submit" id="btnLogin" name="btnLogin" class="btn-principal">Entrar</button>
