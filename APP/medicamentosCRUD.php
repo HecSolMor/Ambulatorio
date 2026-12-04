@@ -1,5 +1,3 @@
-
-
 <?php
 // APP/medicamentosCRUD.php
 // Funciones para gestionar los medicamentos y las recetas médicas.

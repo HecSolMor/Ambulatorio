@@ -13,6 +13,7 @@
             <span class="subtitulo-rol">· Pase de Consulta</span>
         </div>
         <p class="lema-cabecera">Escribiendo claro y con posología exacta para que Ubaldo no tenga que descifrar jeroglíficos</p>
+        <button type="button" id="btnCerrarSesion" class="btn-secundario">Cerrar sesión</button>
     </header>
 
     <main class="contenedor-principal">
@@ -31,7 +32,7 @@
 
             <h1 class="titulo-seccion">Formulario para editar los detalles de la consulta</h1>
 
-            <form action="/PUBLIC/API/consulta_POST.php" id="formRegistrarMedicacion" name="formRegistrarMedicacion" class="formulario-ambulatorio">
+            <form action="../../API/consulta_POST.php" id="formRegistrarMedicacion" name="formRegistrarMedicacion" class="formulario-ambulatorio">
                 <fieldset id="sintomatologiaPaciente" class="grupo-campos">
                     <legend class="leyenda-grupo">Informacion enviada sobre los sintomas del paciente</legend>
                     <label for="sintomas" class="etiqueta-campo">Sintomas del paciente:</label>
@@ -89,9 +90,9 @@
 
                 <fieldset id="derivarEspecialista" class="grupo-campos">
                     <legend class="leyenda-grupo">Derivar a especialista</legend>
-                    <label for="medico" class="etiqueta-campo">Seleccionar un médico:</label>
+                    <label for="medicosSelect" class="etiqueta-campo">Seleccionar un médico:</label>
                     <select name="medicosSelect" id="medicosSelect" class="campo-select">
-                        <option value="">-Medico de cabecera-</option>
+                        <option value="">-Sin derivación-</option>
                         <!-- lista vacia por que con JS + PHP + SQL iremos añadiendo opciones -->
                     </select>
                     <div id="errorMedico" class="mensaje-error"></div>
@@ -111,5 +112,6 @@
     </footer>
 
     <script src="../JS/consulta.js"></script>
+    <script src="../JS/_logout.js"></script>
 </body>
 </html>

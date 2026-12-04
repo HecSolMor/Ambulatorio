@@ -1,4 +1,3 @@
-
 <?php
 // PUBLIC/API/consulta_POST.php
 // Gestiona las consultas médicas.
@@ -6,6 +5,7 @@
 require_once __DIR__ . '/../../APP/sesiones.php';
 require_once __DIR__ . '/../../APP/consultasCRUD.php';
 require_once __DIR__ . '/../../APP/medicamentosCRUD.php';
+require_once __DIR__ . '/../../APP/medicosCRUD.php';
 
 // Comprobar los métodos HTTP permitidos.
 $metodo = comprobarMetodo(['GET', 'POST']);
@@ -88,10 +88,49 @@ $diagnostico = validarTexto(
 
 $medicamentos = $datos['medicamentos'] ?? [];
 
+// Con FormData (necesario para subir el PDF) la lista llega como texto JSON.
+if (is_string($medicamentos)) {
+    $medicamentos = json_decode($medicamentos, true);
+}
+
 $errores = [];
 
 if ($idConsulta === null) {
     $errores['idConsulta'] = 'El identificador no es válido';
+}
+
+// Derivación opcional a otro médico: si se elige médico o fecha, se validan los dos
+// (fecha no pasada, laborable y como máximo dentro de 3 meses).
+$idDerivado = null;
+$derivarMedico = $datos['derivarMedico'] ?? '';
+$derivarFecha = $datos['derivarFecha'] ?? '';
+
+if ($derivarMedico !== '' || $derivarFecha !== '') {
+    $idDerivado = validarEntero($derivarMedico);
+
+    if ($idDerivado === null || $idDerivado === $usuario['id'] || !existeMedico($pdo, $idDerivado)) {
+        $errores['derivarMedico'] = 'Seleccione el médico al que deriva al paciente';
+    }
+
+    $errorFecha = validarFechaCita($derivarFecha, '+3 months');
+    if ($errorFecha !== null) {
+        $errores['derivarFecha'] = $errorFecha;
+    }
+}
+
+// PDF opcional para el paciente: debe ser un PDF real de 5 MB como máximo.
+$pdf = $_FILES['ficheroPdf'] ?? null;
+
+if ($pdf !== null && $pdf['error'] === UPLOAD_ERR_NO_FILE) {
+    $pdf = null;
+}
+
+if ($pdf !== null) {
+    if ($pdf['error'] !== UPLOAD_ERR_OK || $pdf['size'] > 5 * 1024 * 1024) {
+        $errores['pdf'] = 'El PDF no se ha podido subir o supera los 5 MB';
+    } elseif ((new finfo(FILEINFO_MIME_TYPE))->file($pdf['tmp_name']) !== 'application/pdf') {
+        $errores['pdf'] = 'El fichero debe ser un PDF';
+    }
 }
 
 if ($sintomatologia === null) {
@@ -124,9 +163,9 @@ foreach ($medicamentos as $indice => $medicamento) {
         continue;
     }
 
-    $nombre = trim($medicamento['nombre_medicamento'] ?? '');
-    $cantidad = trim($medicamento['cantidad'] ?? '');
-    $frecuencia = trim($medicamento['frecuencia'] ?? '');
+    $nombre = validarTexto($medicamento['nombre_medicamento'] ?? null, 150) ?? '';
+    $cantidad = validarTexto($medicamento['cantidad'] ?? null, 99) ?? '';
+    $frecuencia = validarTexto($medicamento['frecuencia'] ?? null, 99) ?? '';
 
     $cronica = filter_var(
         $medicamento['cronica'] ?? false,
@@ -195,7 +234,7 @@ try {
     $pdo->beginTransaction();
 
     // Comprobar y bloquear la consulta.
-    $sql = "SELECT id, fecha, estado
+    $sql = "SELECT id, id_paciente, fecha, estado
             FROM consulta
             WHERE id = :id
             AND id_medico = :medico
@@ -268,6 +307,33 @@ try {
         );
     }
 
+    // Derivación: el especialista queda autorizado para el paciente y se crea su cita.
+    $idCitaDerivada = null;
+
+    if ($idDerivado !== null) {
+        $stmt = $pdo->prepare(
+            'INSERT IGNORE INTO paciente_medico (id_paciente, id_medico)
+             VALUES (:paciente, :medico)'
+        );
+        $stmt->execute([
+            'paciente' => $consulta['id_paciente'],
+            'medico' => $idDerivado
+        ]);
+
+        $idCitaDerivada = registrarConsulta(
+            $pdo,
+            $consulta['id_paciente'],
+            $idDerivado,
+            trim($derivarFecha),
+            $sintomatologia
+        );
+    }
+
+    // El PDF se guarda antes del commit: si falla, no se registra nada.
+    if ($pdf !== null && !move_uploaded_file($pdf['tmp_name'], rutaPdfConsulta($idConsulta))) {
+        throw new RuntimeException('No se ha podido guardar el PDF de la consulta ' . $idConsulta);
+    }
+
     $pdo->commit();
 
     responderExito(
@@ -275,7 +341,9 @@ try {
         [
             'idConsulta' => $idConsulta,
             'estado' => 'realizada',
-            'medicamentosRegistrados' => count($recetasValidadas)
+            'medicamentosRegistrados' => count($recetasValidadas),
+            'citaDerivada' => $idCitaDerivada,
+            'pdf' => $pdf !== null
         ]
     );
 
@@ -285,10 +353,9 @@ try {
         $pdo->rollBack();
     }
 
+    error_log((string) $e);
     responderError(
         'No se ha podido registrar la consulta',
         500
     );
 }
-
-

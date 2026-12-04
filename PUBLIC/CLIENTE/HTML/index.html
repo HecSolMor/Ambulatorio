@@ -18,7 +18,7 @@
     <h1 class="titulo-pagina">Iniciar sesión</h1>
 
     <section id="loginSection" class="seccion-bloque seccion-login">
-        <form action="/PUBLIC/API/_login.php" method="post" id="formLogin" class="formulario-ambulatorio">
+        <form action="../../API/_login.php" method="post" id="formLogin" class="formulario-ambulatorio">
             <div class="campo-grupo">
                 <label for="usuario" class="etiqueta-campo">Usuario:</label>
                 <input type="text" id="usuario" name="usuario" class="campo-entrada">
@@ -29,6 +29,16 @@
                 <label for="Contrasenia" class="etiqueta-campo">Contraseña:</label>
                 <input type="password" id="Contrasenia" name="Contrasenia" class="campo-entrada">
                 <div id="errorContrasenia" class="mensaje-error"></div>
+            </div>
+
+            <div class="campo-grupo">
+                <label for="rol" class="etiqueta-campo">Soy:</label>
+                <select id="rol" name="rol" class="campo-select">
+                    <option value="">-- Seleccione --</option>
+                    <option value="paciente">Paciente</option>
+                    <option value="medico">Médico</option>
+                </select>
+                <div id="errorRol" class="mensaje-error"></div>
             </div>
 
             <div id="errorLogin" class="mensaje-error mensaje-error-general"></div>

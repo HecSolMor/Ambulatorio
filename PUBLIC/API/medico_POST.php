@@ -1,4 +1,3 @@
-
 <?php
 
 // Incluimos el archivo que contiene las funciones relacionadas
@@ -64,11 +63,11 @@ switch ($datos['accion'] ?? '') {
             // Contamos las consultas que tiene previstas
             // durante los próximos 7 días.
 
-            'proximos 7' => contarConsultasProximos7Dias($pdo, $idMedico),
+            'consultasSemana' => contarConsultasProximos7Dias($pdo, $idMedico),
 
             // Obtenemos las consultas correspondientes al día de hoy.
 
-            'hoy' => obtenerConsultasHoy($pdo, $idMedico),
+            'consultasHoy' => obtenerConsultasHoy($pdo, $idMedico),
         ]);
 
 

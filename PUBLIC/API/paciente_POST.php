@@ -1,4 +1,3 @@
-
 <?php
 
 // Incluimos el archivo que contiene las funciones relacionadas
@@ -18,9 +17,8 @@ require_once __DIR__ . '/../../APP/medicamentosCRUD.php';
 require_once __DIR__ . '/../../APP/consultasCRUD.php';
 
 
-// Comprobamos que la petición recibida utiliza el método POST.
-// Si se utiliza otro método, se rechazará la petición.
-comprobarMetodo(['POST']);
+// Se aceptan POST (todas las acciones) y GET (solo para abrir el PDF desde un enlace).
+$metodo = comprobarMetodo(['GET', 'POST']);
 
 
 // Comprobamos que el usuario tiene una sesión iniciada
@@ -34,8 +32,14 @@ $idPaciente = $usuario['id'];
 // Obtenemos la conexión con la base de datos mediante PDO.
 $pdo = obtenerConexion();
 
-// Recogemos los datos enviados mediante la petición POST.
-$datos = obtenerDatosPost();
+// Recogemos los datos de la petición (de la URL si es GET).
+$datos = $metodo === 'GET' ? $_GET : obtenerDatosPost();
+
+// Por GET solo se puede descargar el PDF: el resto de acciones (como pedir cita) van por POST.
+if ($metodo === 'GET' && ($datos['accion'] ?? '') !== 'pdf') {
+    header('Allow: POST');
+    responderError('Método HTTP no permitido. Use: POST', 405);
+}
 
 
 // Utilizamos un switch para decidir qué operación realizar
@@ -56,7 +60,7 @@ switch ($datos['accion'] ?? '') {
             'proximas' => obtenerProximasCitas($pdo, $idPaciente),
 
             // Obtenemos la medicación que tiene actualmente.
-            'medicacion' => obtenerMedicacionActual($pdo, $idPaciente),
+            'medicacion' => obtenerMedicacionActivaPaciente($pdo, $idPaciente),
 
             // Obtenemos el historial de consultas anteriores.
             'pasadas' => obtenerConsultasPasadas($pdo, $idPaciente),
@@ -183,16 +187,11 @@ switch ($datos['accion'] ?? '') {
             $sintomas
         );
 
-        /** Devolvemos una respuesta de éxito indicando que la cita
-        *  se ha registrado correctamente.
-        * También devolvemos su identificador y el código HTTP 201.
-        * responderExito('Cita registrada correctamente', ['id' => $idCita], 201);
-        */
+        // Devolvemos una respuesta de éxito con el id de la cita y el código HTTP 201.
+        responderExito('Cita registrada correctamente', ['id' => $idCita], 201);
 
-    /**
-     * Si la acción recibida no coincide con ninguna de las anteriores,
-     * devolvemos un error HTTP 400 indicando que no se reconoce.
-     */
-
+    // Si la acción recibida no coincide con ninguna de las anteriores,
+    // devolvemos un error HTTP 400 indicando que no se reconoce.
+    default:
         responderError('Acción no reconocida', 400);
 }

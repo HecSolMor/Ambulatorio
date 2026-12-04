@@ -4,6 +4,7 @@ let medicamentosAniadidos = [];
 // Inicializa eventos, carga el catálogo de medicamentos y recupera la consulta actual.
 window.onload = function () {
     cargarCatalogoMedicamentos();
+    cargarMedicosDerivacion();
 
     const idConsulta = obtenerIdConsultaActual();
     if (idConsulta) {
@@ -46,19 +47,19 @@ window.onload = function () {
 
 // Carga el catálogo de medicamentos desde el servidor y rellena el <select>.
 function cargarCatalogoMedicamentos() {
-    fetch("/PUBLIC/API/medicamentos_POST.php?catalogo=1", {
+    fetch("../../API/medicamentos_POST.php?catalogo=1", {
         method: "GET"
     })
         .then(function (respuesta) {
             return respuesta.json();
         })
         .then(function (datos) {
-            if (!datos.ok && datos.error) {
-                alert(datos.error);
+            if (!datos.ok) {
+                alert(datos.mensaje);
                 return;
             }
 
-            const lista = datos.data ? datos.data : datos;
+            const lista = datos.datos;
             const selectMed = document.getElementById("listaMedicamentos");
             if (!selectMed || !Array.isArray(lista)) return;
 
@@ -91,19 +92,19 @@ function obtenerIdConsultaActual() {
 
 // Carga los datos de la consulta y sus recetas previas desde el servidor.
 function cargarConsulta(idConsulta) {
-    fetch("/PUBLIC/API/consulta_POST.php?id=" + encodeURIComponent(idConsulta), {
+    fetch("../../API/consulta_POST.php?id=" + encodeURIComponent(idConsulta), {
         method: "GET"
     })
         .then(function (respuesta) {
             return respuesta.json();
         })
         .then(function (datos) {
-            if (!datos.ok && datos.error) {
-                alert(datos.error);
+            if (!datos.ok) {
+                alert(datos.mensaje);
                 return;
             }
 
-            const consulta = datos.data ? datos.data : datos;
+            const consulta = datos.datos;
 
             const divMedico = document.getElementById("nombreMedico");
             const divPaciente = document.getElementById("nombrePaciente");
@@ -265,37 +266,108 @@ function validarConsultaFinal() {
     return true;
 }
 
-// Envía síntomas, diagnóstico y medicamentos añadidos mediante POST en JSON a consulta_POST.php.
-function registrarConsultaFinal(idConsulta) {
-    if (!validarConsultaFinal()) {
-        return;
-    }
-
-    const sintomas = document.getElementById("sintomas").value;
-    const diagnostico = document.getElementById("decision").value;
-
-    fetch("/PUBLIC/API/consulta_POST.php", {
+// Rellena el <select> de derivación con el resto de médicos (acción "otros_medicos" de medico_POST.php).
+function cargarMedicosDerivacion() {
+    fetch("../../API/medico_POST.php", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-            idConsulta: idConsulta,
-            sintomatologia: sintomas,
-            decision: diagnostico,
-            medicamentos: medicamentosAniadidos
-        })
+        body: JSON.stringify({ accion: "otros_medicos" })
     })
         .then(function (respuesta) {
             return respuesta.json();
         })
         .then(function (datos) {
-            if (!datos.ok && datos.error) {
-                alert(datos.error);
+            const selectMedicos = document.getElementById("medicosSelect");
+            if (!datos.ok || !selectMedicos) return;
+
+            for (let i = 0; i < datos.datos.length; i++) {
+                const medico = datos.datos[i];
+                const opcion = document.createElement("option");
+                opcion.value = medico.id;
+                opcion.text = medico.nombre + " (" + medico.especialidad + ")";
+                selectMedicos.appendChild(opcion);
+            }
+        })
+        .catch(function (error) {
+            console.log(error);
+        });
+}
+
+// Div donde se muestra cada error que devuelve el servidor en "errores".
+// Los de medicamentos llegan como "medicamentos.0.nombre": se usa la parte antes del punto.
+const DIV_ERROR_SERVIDOR = {
+    diagnostico: "errorDiagnostico",
+    medicamentos: "errorMedicaciones",
+    pdf: "errorPdf",
+    derivarMedico: "errorMedico",
+    derivarFecha: "errorFecha"
+};
+
+function limpiarErroresServidor() {
+    Object.values(DIV_ERROR_SERVIDOR).forEach(function (idDiv) {
+        document.getElementById(idDiv).innerText = "";
+    });
+}
+
+function mostrarErroresServidor(errores) {
+    for (const campo in errores) {
+        const idDiv = DIV_ERROR_SERVIDOR[campo.split(".")[0]];
+        if (idDiv) {
+            document.getElementById(idDiv).innerText = errores[campo];
+        }
+    }
+}
+
+// Envía síntomas, diagnóstico, medicamentos, el PDF (opcional) y la derivación (opcional)
+// a consulta_POST.php. Se usa FormData porque puede llevar un fichero; por eso la lista
+// de medicamentos va como texto JSON.
+function registrarConsultaFinal(idConsulta) {
+    limpiarErroresServidor();
+
+    if (!validarConsultaFinal()) {
+        return;
+    }
+
+    const datosEnvio = new FormData();
+    datosEnvio.append("idConsulta", idConsulta);
+    datosEnvio.append("sintomatologia", document.getElementById("sintomas").value);
+    datosEnvio.append("decision", document.getElementById("decision").value);
+    datosEnvio.append("medicamentos", JSON.stringify(medicamentosAniadidos));
+    datosEnvio.append("derivarMedico", document.getElementById("medicosSelect").value);
+    datosEnvio.append("derivarFecha", document.getElementById("fecha").value);
+
+    const pdf = document.getElementById("ficheroPdf").files[0];
+    if (pdf) {
+        datosEnvio.append("ficheroPdf", pdf);
+    }
+
+    fetch("../../API/consulta_POST.php", {
+        method: "POST",
+        body: datosEnvio
+    })
+        .then(function (respuesta) {
+            // 401: sin sesión. 403: la sesión no es de un médico.
+            if (respuesta.status === 401 || respuesta.status === 403) {
+                location.href = "index.html";
+                return null;
+            }
+            return respuesta.json();
+        })
+        .then(function (datos) {
+            if (!datos) return;
+
+            if (!datos.ok) {
+                mostrarErroresServidor(datos.errores);
+                alert(datos.mensaje);
                 return;
             }
 
+            // La consulta ya está realizada: se vuelve al panel del médico.
+            sessionStorage.removeItem("idConsultaActual");
             alert("Consulta registrada correctamente.");
+            location.href = "medico.html";
         })
         .catch(function (error) {
             console.log(error);

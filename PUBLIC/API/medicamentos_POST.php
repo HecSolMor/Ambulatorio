@@ -1,4 +1,3 @@
-
 <?php
 // PUBLIC/API/medicamentos_POST.php
 // Gestiona los medicamentos y las recetas médicas.
@@ -171,9 +170,9 @@ foreach ($medicamentos as $indice => $medicamento) {
         continue;
     }
 
-    $nombre = trim($medicamento['nombre_medicamento'] ?? '');
-    $cantidad = trim($medicamento['cantidad'] ?? '');
-    $frecuencia = trim($medicamento['frecuencia'] ?? '');
+    $nombre = validarTexto($medicamento['nombre_medicamento'] ?? null, 150) ?? '';
+    $cantidad = validarTexto($medicamento['cantidad'] ?? null, 99) ?? '';
+    $frecuencia = validarTexto($medicamento['frecuencia'] ?? null, 99) ?? '';
 
     $cronica = filter_var(
         $medicamento['cronica'] ?? false,
@@ -302,10 +301,9 @@ try {
         $pdo->rollBack();
     }
 
+    error_log((string) $e);
     responderError(
         'No se han podido registrar los medicamentos',
         500
     );
 }
-
-

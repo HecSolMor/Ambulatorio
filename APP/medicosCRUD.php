@@ -1,4 +1,4 @@
-  <?php
+<?php
   
   require_once __DIR__ . '/conexion.php';
 
@@ -43,7 +43,7 @@ function obtenerConsultasHoy(PDO $pdo, int $idMedico): array
 {
     $stmt = $pdo->prepare(
         "SELECT c.id, p.nombre_apellido AS paciente,
-                LEFT(c.sintomatologia, 100) AS extracto
+                LEFT(c.sintomatologia, 100) AS sintomatologia
          FROM consulta c
          JOIN paciente p ON p.id = c.id_paciente
          WHERE c.id_medico = :id

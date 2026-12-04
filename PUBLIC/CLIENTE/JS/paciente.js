@@ -16,7 +16,7 @@ window.onload = function () {
 
 // Realiza una petición POST con acción "panel" para obtener los datos del paciente y rellenar la vista.
 function cargarPanelPaciente() {
-    fetch("/PUBLIC/API/paciente_POST.php", {
+    fetch("../../API/paciente_POST.php", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -29,13 +29,13 @@ function cargarPanelPaciente() {
         })
         .then(function (datos) {
             // Si el servidor indica error, lo muestra mediante alert y detiene el proceso.
-            if (!datos.ok && datos.error) {
-                alert(datos.error);
+            if (!datos.ok) {
+                alert(datos.mensaje);
                 return;
             }
 
             // Extrae el objeto de datos según venga envuelto en data o directamente en datos.
-            const payload = datos.data ? datos.data : datos;
+            const payload = datos.datos;
 
             // Pinta cada sección disponible de la página del paciente.
             if (payload.paciente) {
@@ -148,7 +148,7 @@ function mostrarConsultasPasadas(pasadas) {
 
 // Solicita el detalle de una consulta pasada y muestra su información y enlace a PDF si existe.
 function cargarDetalleConsulta(idConsulta) {
-    fetch("/PUBLIC/API/paciente_POST.php", {
+    fetch("../../API/paciente_POST.php", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -162,12 +162,12 @@ function cargarDetalleConsulta(idConsulta) {
             return respuesta.json();
         })
         .then(function (datos) {
-            if (!datos.ok && datos.error) {
-                alert(datos.error);
+            if (!datos.ok) {
+                alert(datos.mensaje);
                 return;
             }
 
-            const detalle = datos.data ? datos.data : datos;
+            const detalle = datos.datos;
             const cajaDetalle = document.getElementById("detalleConsulta");
             const infoConsulta = document.getElementById("infoConsulta");
             const contenedorPdf = document.getElementById("pdfConsulta");
@@ -193,7 +193,7 @@ function cargarDetalleConsulta(idConsulta) {
                 contenedorPdf.innerHTML = "";
                 if (detalle.tiene_pdf) {
                     const enlacePdf = document.createElement("a");
-                    enlacePdf.href = "/PUBLIC/API/paciente_POST.php?accion=pdf&id=" + detalle.id;
+                    enlacePdf.href = "../../API/paciente_POST.php?accion=pdf&id=" + detalle.id;
                     enlacePdf.target = "_blank";
                     enlacePdf.innerText = "Ver PDF de la consulta";
                     contenedorPdf.appendChild(enlacePdf);
@@ -318,7 +318,7 @@ function enviarCitaPaciente() {
     const fecha = document.getElementById("fecha").value;
     const sintomas = document.getElementById("sintomas").value;
 
-    fetch("/PUBLIC/API/paciente_POST.php", {
+    fetch("../../API/paciente_POST.php", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -334,8 +334,8 @@ function enviarCitaPaciente() {
             return respuesta.json();
         })
         .then(function (datos) {
-            if (!datos.ok && datos.error) {
-                alert(datos.error);
+            if (!datos.ok) {
+                alert(datos.mensaje);
                 return;
             }
 

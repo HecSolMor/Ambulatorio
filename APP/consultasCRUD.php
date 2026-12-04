@@ -1,9 +1,47 @@
-
 <?php
 // APP/consultasCRUD.php
 // Funciones para gestionar las consultas médicas.
 
 require_once __DIR__ . '/conexion.php';
+
+// Carpeta de los PDF de las consultas. Tiene un .htaccess que impide abrirlos
+// directamente por URL: solo se entregan con enviarPdfConsulta() tras comprobar la sesión.
+const CARPETA_PDF = __DIR__ . '/../PDF';
+
+/**
+ * Ruta del PDF de una consulta (uno por consulta: PDF/consulta_<id>.pdf).
+ */
+function rutaPdfConsulta(int $idConsulta): string
+{
+    return CARPETA_PDF . '/consulta_' . $idConsulta . '.pdf';
+}
+
+/**
+ * Indica si la consulta tiene un PDF guardado.
+ */
+function existePdfConsulta(int $idConsulta): bool
+{
+    return is_file(rutaPdfConsulta($idConsulta));
+}
+
+/**
+ * Envía al navegador el PDF de la consulta y termina el script.
+ * La API debe comprobar antes que la consulta pertenece al usuario.
+ */
+function enviarPdfConsulta(int $idConsulta): never
+{
+    $ruta = rutaPdfConsulta($idConsulta);
+
+    if (!is_file($ruta)) {
+        responderError('Esta consulta no tiene PDF', 404);
+    }
+
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: inline; filename="consulta_' . $idConsulta . '.pdf"');
+    header('Content-Length: ' . filesize($ruta));
+    readfile($ruta);
+    exit;
+}
 
 /**
  * Obtener todas las consultas de un paciente.
@@ -205,6 +243,5 @@ function actualizarConsulta(
 
     return $stmt->rowCount() > 0;
 }
-
 
 

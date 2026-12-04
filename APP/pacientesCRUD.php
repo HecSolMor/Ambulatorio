@@ -8,8 +8,8 @@
 // un paciente solo puede leer o crear datos suyos.
 //
 // Tablas y columnas que utiliza (deben coincidir con basedatos.sql):
-//   paciente        (id, nombre, apellidos, dni, fecha_nacimiento, sexo, password)
-//   medico          (id, nombre, especialidad, password)
+//   paciente        (id, dni, nombre_apellido, fecha_nacimiento, sexo, contrasena)
+//   medico          (id, nombre_apellido, especialidad, contrasena)
 //   paciente_medico (id_paciente, id_medico)
 //   consulta        (id, id_paciente, id_medico, fecha DATE, sintomatologia,
 //                    diagnostico, estado 'pendiente' | 'realizada')
@@ -28,7 +28,7 @@ const ESPECIALIDADES_CABECERA = ['CABECERA', 'FAMILIA'];
 function obtenerDatosPaciente(PDO $pdo, int $idPaciente): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT id, nombre, apellidos, dni, fecha_nacimiento, sexo
+        'SELECT id, nombre_apellido, dni, fecha_nacimiento, sexo
          FROM paciente
          WHERE id = :id'
     );
@@ -44,11 +44,11 @@ function obtenerDatosPaciente(PDO $pdo, int $idPaciente): ?array
 function obtenerMedicosPaciente(PDO $pdo, int $idPaciente): array
 {
     $stmt = $pdo->prepare(
-        'SELECT m.id, m.nombre, m.especialidad
+        'SELECT m.id, m.nombre_apellido AS nombre, m.especialidad
          FROM medico m
          JOIN paciente_medico pm ON pm.id_medico = m.id
          WHERE pm.id_paciente = :id
-         ORDER BY m.nombre'
+         ORDER BY m.nombre_apellido'
     );
     $stmt->execute(['id' => $idPaciente]);
     $medicos = $stmt->fetchAll();
@@ -87,7 +87,7 @@ function medicoTrataPaciente(PDO $pdo, int $idMedico, int $idPaciente): bool
 function obtenerProximasCitas(PDO $pdo, int $idPaciente): array
 {
     $stmt = $pdo->prepare(
-        "SELECT c.id, m.nombre AS medico, c.fecha
+        "SELECT c.id, m.nombre_apellido AS medico, c.fecha
          FROM consulta c
          JOIN medico m ON m.id = c.id_medico
          WHERE c.id_paciente = :id
@@ -129,7 +129,7 @@ function obtenerConsultasPasadas(PDO $pdo, int $idPaciente): array
 function obtenerConsultaPaciente(PDO $pdo, int $idConsulta, int $idPaciente): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT c.id, c.fecha, c.estado, m.nombre AS medico, m.especialidad,
+        'SELECT c.id, c.fecha, c.estado, m.nombre_apellido AS medico, m.especialidad,
                 c.sintomatologia, c.diagnostico
          FROM consulta c
          JOIN medico m ON m.id = c.id_medico
@@ -144,7 +144,7 @@ function obtenerConsultaPaciente(PDO $pdo, int $idConsulta, int $idPaciente): ?a
  * Registra una cita pendiente y devuelve su id.
  * Los datos deben llegar ya validados por la API (médico que trata al
  * paciente y fecha correcta con validarFechaCita). La sintomatología es
- * opcional: si llega vacía se guarda NULL.
+ * opcional: si llega vacía se guarda '' (la columna es NOT NULL).
  */
 function registrarCita(PDO $pdo, int $idPaciente, int $idMedico, string $fecha, string $sintomatologia = ''): int
 {
@@ -156,7 +156,7 @@ function registrarCita(PDO $pdo, int $idPaciente, int $idMedico, string $fecha, 
         'paciente'       => $idPaciente,
         'medico'         => $idMedico,
         'fecha'          => $fecha,
-        'sintomatologia' => $sintomatologia === '' ? null : $sintomatologia,
+        'sintomatologia' => $sintomatologia,
     ]);
 
     return (int) $pdo->lastInsertId();
