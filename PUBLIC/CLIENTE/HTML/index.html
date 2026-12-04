@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión</title>
+    <link rel="stylesheet" href="../CSS/style.css">
+</head>
+<body class="pagina-login">
+    <header class="cabecera-portal">
+        <div class="marca-portal">
+            <strong>Ambulatorio de Quintanilla del Matojo</strong>
+            <span class="subtitulo-rol">· Portal Sanitario del Siglo XXI</span>
+        </div>
+        <p class="lema-cabecera">Adiós a los cuadernos de Remedios antes de que entren en quirófano</p>
+    </header>
+
+    <h1 class="titulo-pagina">Iniciar sesión</h1>
+
+    <section id="loginSection" class="seccion-bloque seccion-login">
+        <form action="/PUBLIC/API/_login.php" method="post" id="formLogin" class="formulario-ambulatorio">
+            <div class="campo-grupo">
+                <label for="usuario" class="etiqueta-campo">Usuario:</label>
+                <input type="text" id="usuario" name="usuario" class="campo-entrada">
+                <div id="errorUsuario" class="mensaje-error"></div>
+            </div>
+
+            <div class="campo-grupo">
+                <label for="Contrasenia" class="etiqueta-campo">Contraseña:</label>
+                <input type="password" id="Contrasenia" name="Contrasenia" class="campo-entrada">
+                <div id="errorContrasenia" class="mensaje-error"></div>
+            </div>
+
+            <div id="errorLogin" class="mensaje-error mensaje-error-general"></div>
+
+            <button type="submit" id="btnLogin" name="btnLogin" class="btn-principal">Entrar</button>
+        </form>
+    </section>
+
+    <footer class="pie-portal">
+        <p class="texto-pie">Universidad Europea de Madrid 2026 | Ambulatorio</p>
+    </footer>
+
+    <script src="../JS/_login.js"></script>
+</body>
+</html>
