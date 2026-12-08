@@ -1,8 +1,8 @@
--- Importar en una base nueva (no elimina datos existentes).
+-- Se puede importar varias veces: no borra datos y no duplica los de prueba.
 CREATE DATABASE IF NOT EXISTS ambulatorio_clase CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ambulatorio_clase;
 
-CREATE TABLE medico (
+CREATE TABLE IF NOT EXISTS medico (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre_apellido VARCHAR(150) NOT NULL,
     especialidad VARCHAR(100) NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE medico (
 ) 
 ENGINE=InnoDB;
 
-CREATE TABLE paciente (
+CREATE TABLE IF NOT EXISTS paciente (
     id INT AUTO_INCREMENT PRIMARY KEY,
     dni VARCHAR(20) NOT NULL UNIQUE,
     nombre_apellido VARCHAR(150) NOT NULL,
@@ -22,7 +22,7 @@ ENGINE=InnoDB;
 
 -- Relación N:M: médicos autorizados para cada paciente.
 
-CREATE TABLE paciente_medico (
+CREATE TABLE IF NOT EXISTS paciente_medico (
     id_paciente INT NOT NULL,
     id_medico INT NOT NULL,
     PRIMARY KEY (id_paciente,id_medico),
@@ -31,7 +31,7 @@ CREATE TABLE paciente_medico (
 ) 
 ENGINE=InnoDB;
 
-CREATE TABLE consulta (
+CREATE TABLE IF NOT EXISTS consulta (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_medico INT NOT NULL,
     id_paciente INT NOT NULL,
@@ -45,13 +45,13 @@ CREATE TABLE consulta (
 ) 
 ENGINE=InnoDB;
 
-CREATE TABLE medicamento (
+CREATE TABLE IF NOT EXISTS medicamento (
     nombre VARCHAR(150) PRIMARY KEY
 ) 
 ENGINE=InnoDB;
 
 -- Se descompone la posología del modelo original en campos consultables.
-CREATE TABLE receta (
+CREATE TABLE IF NOT EXISTS receta (
     id_consulta INT NOT NULL,
     nombre_medicamento VARCHAR(150) NOT NULL,
     cantidad VARCHAR(99) NOT NULL,
@@ -68,26 +68,26 @@ CREATE TABLE receta (
 ENGINE=InnoDB;
 
 -- Datos totalmente ficticios para pruebas. Contraseña común: Demo1234.
-INSERT INTO medico (id,nombre_apellido,especialidad,contrasena) VALUES
+INSERT IGNORE INTO medico (id,nombre_apellido,especialidad,contrasena) VALUES
 (1,'Ana Martín','CABECERA','$2y$12$y0s7XX1pSWzl6dX4I6g8Q.0ZIEOEHqdpQUEZW4jRmx8q4W/8GGtWC'),
 (2,'Pablo Ruiz','CARDIOLOGÍA','$2y$12$y0s7XX1pSWzl6dX4I6g8Q.0ZIEOEHqdpQUEZW4jRmx8q4W/8GGtWC'),
 (3,'Laura López','DERMATOLOGÍA','$2y$12$y0s7XX1pSWzl6dX4I6g8Q.0ZIEOEHqdpQUEZW4jRmx8q4W/8GGtWC');
 
-INSERT INTO paciente (id,dni,nombre_apellido,fecha_nacimiento,sexo,contrasena) VALUES
+INSERT IGNORE INTO paciente (id,dni,nombre_apellido,fecha_nacimiento,sexo,contrasena) VALUES
 (1,'DEMO001','María Ejemplo','1990-04-15','F','$2y$12$y0s7XX1pSWzl6dX4I6g8Q.0ZIEOEHqdpQUEZW4jRmx8q4W/8GGtWC'),
 (2,'DEMO002','Luis Ejemplo','1985-09-10','M','$2y$12$y0s7XX1pSWzl6dX4I6g8Q.0ZIEOEHqdpQUEZW4jRmx8q4W/8GGtWC');
 
-INSERT INTO paciente_medico VALUES 
+INSERT IGNORE INTO paciente_medico VALUES 
 (1,1),(1,2),(2,1);
 
-INSERT INTO medicamento VALUES 
+INSERT IGNORE INTO medicamento VALUES 
 ('Medicamento A'),('Medicamento B'),('MedicamentoC');
 
-INSERT INTO consulta (id,id_medico,id_paciente,fecha,sintomatologia,diagnostico,estado) VALUES
+INSERT IGNORE INTO consulta (id,id_medico,id_paciente,fecha,sintomatologia,diagnostico,estado) VALUES
 (1,1,1,CURRENT_DATE,'Síntomas de prueba',NULL,'pendiente'),
 (2,1,1,DATE_SUB(CURRENT_DATE,INTERVAL 3 DAY),'Consulta de ejemplo','Diagnóstico ficticio','realizada'),
 (3,1,2,CURRENT_DATE,'Otro paciente de prueba',NULL,'pendiente'),
 (4,2,1,DATE_ADD(CURRENT_DATE,INTERVAL (CASE DAYOFWEEK(CURRENT_DATE) WHEN 6 THEN 3 WHEN 7 THEN 2 ELSE 1 END) DAY),'',NULL,'pendiente');
 
-INSERT INTO receta VALUES 
+INSERT IGNORE INTO receta VALUES 
 (2,'Medicamento A','Cantidad de ejemplo','Frecuencia de ejemplo',7,FALSE,DATE_SUB(CURRENT_DATE,INTERVAL 3 DAY), DATE_ADD(CURRENT_DATE,INTERVAL 3 DAY));
